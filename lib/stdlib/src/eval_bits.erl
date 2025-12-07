@@ -160,6 +160,18 @@ eval_exp_field(Val, _Size, _Unit, utf32, little, _) ->
     <<Val/little-utf32>>;
 eval_exp_field(Val, _Size, _Unit, utf32, native, _) ->
     <<Val/native-utf32>>;
+eval_exp_field(Val, all, _Unit, ascii_integer, _, _) ->
+    %% Dynamic size - use minimum digits needed
+    integer_to_binary(Val);
+eval_exp_field(Val, Size, _Unit, ascii_integer, _, _) when is_integer(Size) ->
+    %% Fixed size with zero padding
+    Bin = integer_to_binary(Val),
+    Len = byte_size(Bin),
+    if
+        Len =:= Size -> Bin;
+        Len < Size -> <<(binary:copy(<<$0>>, Size - Len))/binary, Bin/binary>>;
+        true -> erlang:raise(error, badarg, ?STACKTRACE)
+    end;
 eval_exp_field(Val, Size, Unit, float, little, _) ->
     <<Val:(Size*Unit)/float-little>>;
 eval_exp_field(Val, Size, Unit, float, native, _) ->
@@ -411,7 +423,29 @@ get_value(Bin, binary, all, Unit, _Sign, _Endian) ->
 get_value(Bin, binary, Size, Unit, _Sign, _Endian) ->
     TotSize = Size*Unit,
     <<Val:TotSize/bitstring,Rest/bits>> = Bin,
-    {Val,Rest}.
+    {Val,Rest};
+get_value(Bin, ascii_integer, all, _Unit, _Sign, _Endian) ->
+    %% Greedy mode - consume digits until non-digit
+    get_ascii_integer_greedy(Bin, 0, 0);
+get_value(Bin, ascii_integer, Size, _Unit, _Sign, _Endian) ->
+    %% Fixed size mode
+    <<Bytes:Size/binary, Rest/bits>> = Bin,
+    Val = parse_ascii_digits(Bytes, 0),
+    {Val, Rest}.
+
+get_ascii_integer_greedy(<<C, Rest/bits>>, Val, Count) when C >= $0, C =< $9 ->
+    get_ascii_integer_greedy(Rest, Val * 10 + (C - $0), Count + 1);
+get_ascii_integer_greedy(Rest, Val, Count) when Count > 0 ->
+    {Val, Rest};
+get_ascii_integer_greedy(_, _, 0) ->
+    erlang:error(badmatch).
+
+parse_ascii_digits(<<>>, Val) ->
+    Val;
+parse_ascii_digits(<<C, Rest/binary>>, Val) when C >= $0, C =< $9 ->
+    parse_ascii_digits(Rest, Val * 10 + (C - $0));
+parse_ascii_digits(_, _) ->
+    erlang:error(badmatch).
 
 get_integer(Bin, Size, signed, little) ->
     <<Val:Size/little-signed,Rest/binary-unit:1>> = Bin,

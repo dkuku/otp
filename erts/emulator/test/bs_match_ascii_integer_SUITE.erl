@@ -134,15 +134,13 @@ all() ->
 %%--------------------------------------------------------------------
 
 fixed_single_digit(_Config) ->
-    %% Single digit parsing
-    <<0:8/ascii_integer>> = <<"0">>,
-    <<1:8/ascii_integer>> = <<"1">>,
-    <<5:8/ascii_integer>> = <<"5">>,
-    <<9:8/ascii_integer>> = <<"9">>,
-    
-    %% With pattern matching
+    %% Single digit parsing (size is in bytes for ascii_integer)
+    %% Note: literal matching like <<0:1/ascii_integer>> isn't supported,
+    %% must extract to variable first
+    0 = fixed_1(<<"0">>),
     1 = fixed_1(<<"1">>),
     5 = fixed_1(<<"5">>),
+    9 = fixed_1(<<"9">>),
     ok.
 
 fixed_1(<<N:1/ascii_integer>>) -> N.

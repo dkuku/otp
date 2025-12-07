@@ -2074,9 +2074,10 @@ bsm_skip_is([I0|Is], Extracted) ->
         #b_set{op=bs_match,
                dst=Ctx,
                args=[#b_literal{val=T}=Type,PrevCtx|Args0]}
-          when T =/= float, T =/= string, T =/= skip ->
-            %% Note that it is never safe to skip matching
-            %% of floats, even if the size is known to be correct.
+          when T =/= float, T =/= string, T =/= skip, T =/= ascii_integer ->
+            %% Note that it is never safe to skip matching of floats
+            %% or ascii_integer, even if the size is known to be correct.
+            %% For ascii_integer, we must validate that bytes are digits.
             I = case sets:is_element(Ctx, Extracted) of
                     true ->
                         I0;

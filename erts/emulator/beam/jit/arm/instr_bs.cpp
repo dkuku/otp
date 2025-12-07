@@ -943,9 +943,14 @@ void BeamModuleAssembler::emit_i_bs_get_ascii_integer(const ArgRegister &Ctx,
                                                        const ArgRegister &Dst) {
     auto ctx_reg = load_source(Ctx, ARG1);
     
-    /* Size needs to be passed as an Erlang term (small integer) */
+    /* Size needs to be passed as a tagged Erlang term.
+     * ArgSmall::get() already returns a tagged small integer.
+     * ArgAtom::get() already returns a tagged atom. */
     if (Size.isSmall()) {
         mov_imm(ARG2, Size.as<ArgSmall>().get());
+    } else if (Size.isAtom()) {
+        /* Greedy mode: pass the atom 'all' */
+        mov_imm(ARG2, Size.as<ArgAtom>().get());
     } else {
         mov_arg(ARG2, Size);
     }
@@ -1689,6 +1694,55 @@ void BeamModuleAssembler::emit_i_bs_create_bin(const ArgLabel &Fail,
             a.bind(not_sub_bits);
 
             a.add(sizeReg, sizeReg, TMP2);
+        } else if (seg.size.isAtom() && seg.size.as<ArgAtom>().get() == am_all &&
+                   seg.type == am_ascii_integer) {
+            /*
+             * Calculate the number of decimal digits needed for ascii_integer.
+             * Uses a simple loop: count digits by dividing by 10.
+             */
+            Label loop = a.newLabel();
+            Label done = a.newLabel();
+            Label at_least_one = a.newLabel();
+
+            comment("size ascii_integer (all)");
+            mov_arg(ARG1, seg.src);
+
+            if (Fail.get() == 0) {
+                mov_imm(ARG4,
+                        beam_jit_update_bsc_reason_info(seg.error_info,
+                                                        BSC_REASON_BADARG,
+                                                        BSC_INFO_TYPE,
+                                                        BSC_VALUE_ARG1));
+            }
+
+            /* Check that it's a non-negative small */
+            a.and_(TMP1, ARG1, imm(_TAG_IMMED1_MASK));
+            a.cmp(TMP1, imm(_TAG_IMMED1_SMALL));
+            a.b_ne(resolve_label(error, disp1MB));
+            a.tbnz(ARG1, 63, resolve_label(error, disp32K));  /* Negative */
+
+            /* Untag the value */
+            a.asr(ARG1, ARG1, imm(_TAG_IMMED1_SIZE));
+
+            /* Count digits */
+            mov_imm(TMP1, 0);
+            a.cbz(ARG1, done);  /* Value is 0, handled below */
+
+            a.bind(at_least_one);
+            mov_imm(TMP2, 10);
+            a.bind(loop);
+            a.add(TMP1, TMP1, imm(1));
+            a.udiv(TMP3, ARG1, TMP2);
+            a.mov(ARG1, TMP3);
+            a.cbnz(ARG1, loop);
+
+            a.bind(done);
+            /* Handle zero case - needs 1 digit */
+            a.cmp(TMP1, imm(0));
+            a.csinc(TMP1, TMP1, TMP1, arm::CondCode::kNE);
+            /* TMP1 contains number of digits, multiply by 8 for bits */
+            a.lsl(TMP1, TMP1, imm(3));
+            a.add(sizeReg, sizeReg, TMP1);
         } else if (seg.unit != 0) {
             bool can_fail = true;
             comment("size binary/integer/float/string");
@@ -1849,6 +1903,55 @@ void BeamModuleAssembler::emit_i_bs_create_bin(const ArgLabel &Fail,
                 a.b_hi(error);
 
                 a.bind(next);
+                break;
+            }
+            case am_ascii_integer: {
+                /*
+                 * Calculate the number of decimal digits needed.
+                 * Uses a simple loop: count digits by dividing by 10.
+                 */
+                Label loop = a.newLabel();
+                Label done = a.newLabel();
+                Label at_least_one = a.newLabel();
+
+                comment("size ascii_integer");
+                mov_arg(ARG3, seg.src);
+
+                if (Fail.get() == 0) {
+                    mov_imm(ARG4,
+                            beam_jit_update_bsc_reason_info(seg.error_info,
+                                                            BSC_REASON_BADARG,
+                                                            BSC_INFO_TYPE,
+                                                            BSC_VALUE_ARG3));
+                }
+
+                /* Check that it's a non-negative small */
+                a.and_(TMP2, ARG3, imm(_TAG_IMMED1_MASK));
+                a.cmp(TMP2, imm(_TAG_IMMED1_SMALL));
+                a.b_ne(error);
+                a.tbnz(ARG3, imm(63), error);  /* Negative */
+
+                /* Untag the value */
+                a.asr(TMP1, ARG3, imm(_TAG_IMMED1_SIZE));
+
+                /* Count digits */
+                mov_imm(TMP2, 0);
+                a.cbnz(TMP1, at_least_one);
+                /* Value is 0, needs 1 digit */
+                mov_imm(TMP2, 1);
+                a.b(done);
+
+                a.bind(at_least_one);
+                mov_imm(TMP3, 10);
+                a.bind(loop);
+                a.add(TMP2, TMP2, imm(1));
+                a.udiv(TMP1, TMP1, TMP3);
+                a.cbnz(TMP1, loop);
+
+                a.bind(done);
+                /* TMP2 contains number of digits, multiply by 8 for bits */
+                a.lsl(TMP2, TMP2, imm(3));
+                a.add(sizeReg, sizeReg, TMP2);
                 break;
             }
             default:
@@ -2491,6 +2594,32 @@ void BeamModuleAssembler::emit_i_bs_create_bin(const ArgLabel &Fail,
                 runtime_call<int (*)(ErlBitsState *, Eterm, Uint),
                              erts_bs_put_integer_be>();
             }
+            emit_leave_runtime(Live.get());
+
+            if (Fail.get() == 0) {
+                mov_arg(ARG3, seg.src);
+                mov_imm(ARG4,
+                        beam_jit_update_bsc_reason_info(seg.error_info,
+                                                        BSC_REASON_BADARG,
+                                                        BSC_INFO_TYPE,
+                                                        BSC_VALUE_ARG3));
+            }
+            a.cbz(ARG1, resolve_label(error, disp1MB));
+            break;
+        case am_ascii_integer:
+            load_erl_bits_state(ARG1);
+            mov_arg(ARG2, seg.src);
+            if (seg.effectiveSize >= 0) {
+                /* Fixed size: effectiveSize is in bits, convert to digits */
+                mov_imm(ARG3, seg.effectiveSize / 8);
+            } else {
+                /* Dynamic size: pass 0 to let runtime calculate */
+                mov_imm(ARG3, 0);
+            }
+
+            emit_enter_runtime(Live.get());
+            runtime_call<int (*)(ErlBitsState *, Eterm, Uint),
+                         erts_bs_put_ascii_integer>();
             emit_leave_runtime(Live.get());
 
             if (Fail.get() == 0) {

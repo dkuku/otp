@@ -1035,9 +1035,14 @@ void BeamModuleAssembler::emit_i_bs_get_ascii_integer(const ArgRegister &Ctx,
                                                        const ArgRegister &Dst) {
     mov_arg(ARG1, Ctx);
     
-    /* Size needs to be passed as an Erlang term (small integer) */
+    /* Size needs to be passed as a tagged Erlang term.
+     * ArgSmall::get() already returns a tagged small integer.
+     * ArgAtom::get() already returns a tagged atom. */
     if (Size.isSmall()) {
         mov_imm(ARG2, Size.as<ArgSmall>().get());
+    } else if (Size.isAtom()) {
+        /* Greedy mode: pass the atom 'all' */
+        mov_imm(ARG2, Size.as<ArgAtom>().get());
     } else {
         mov_arg(ARG2, Size);
     }
