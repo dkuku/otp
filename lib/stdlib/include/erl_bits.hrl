@@ -24,7 +24,7 @@
 
 -type bt_endian():: 'big' | 'little' | 'native'.
 -type bt_sign()  :: 'signed' | 'unsigned'.
--type bt_type()  :: 'integer' | 'float' | 'binary' | 'utf8' | 'utf16' | 'utf32'.
+-type bt_type()  :: 'integer' | 'float' | 'binary' | 'utf8' | 'utf16' | 'utf32' | 'ascii_integer'.
 -type bt_unit()  :: 1..256.
 
 -record(bittype, {

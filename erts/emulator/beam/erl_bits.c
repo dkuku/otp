@@ -2270,6 +2270,84 @@ erts_bs_get_utf16(ErlSubBits *sb, Uint flags)
     return make_small((((w1 & 0x3FF) << 10) | (w2 & 0x3FF)) + 0x10000UL);
 }
 
+/*
+ * Parse ASCII digit bytes and convert to integer.
+ * Handles both fixed-size and greedy (size=all) modes.
+ * This function handles the non-aligned case.
+ */
+Eterm
+erts_bs_get_ascii_integer(ErlSubBits *sb, Eterm size_term)
+{
+    Uint remaining_bits = sb->end - sb->start;
+    Uint remaining_bytes = remaining_bits / 8;
+    Uint num_bytes;
+    Sint value = 0;
+    Uint i;
+    byte tmp_buf[32];  /* Max 32 digits for reasonable integers */
+    const byte *pos;
+    
+    CHECK_MATCH_BUFFER(sb);
+    
+    /* Determine number of bytes to read */
+    if (is_small(size_term)) {
+        num_bytes = unsigned_val(size_term);
+        if (remaining_bytes < num_bytes) {
+            return THE_NON_VALUE;
+        }
+    } else if (size_term == am_all) {
+        /* Greedy mode - we'll determine size as we go */
+        num_bytes = remaining_bytes;
+        if (num_bytes > sizeof(tmp_buf)) {
+            num_bytes = sizeof(tmp_buf);
+        }
+    } else {
+        return THE_NON_VALUE;
+    }
+    
+    if (num_bytes == 0) {
+        return THE_NON_VALUE;
+    }
+    
+    /* Copy bytes to aligned buffer if needed */
+    if (BIT_OFFSET(sb->start) == 0) {
+        pos = erl_sub_bits_get_base(sb) + BYTE_OFFSET(sb->start);
+    } else {
+        Uint bits_to_copy = num_bytes * 8;
+        erts_copy_bits_fwd(erl_sub_bits_get_base(sb), sb->start,
+                           tmp_buf, 0, bits_to_copy);
+        pos = tmp_buf;
+    }
+    
+    if (is_small(size_term)) {
+        /* Fixed size mode - all bytes must be digits */
+        for (i = 0; i < num_bytes; i++) {
+            byte b = pos[i];
+            if (b < '0' || b > '9') {
+                return THE_NON_VALUE;
+            }
+            value = value * 10 + (b - '0');
+        }
+        sb->start += num_bytes * 8;
+    } else {
+        /* Greedy mode - consume until non-digit */
+        Uint consumed = 0;
+        for (i = 0; i < num_bytes; i++) {
+            byte b = pos[i];
+            if (b < '0' || b > '9') {
+                break;
+            }
+            value = value * 10 + (b - '0');
+            consumed++;
+        }
+        if (consumed == 0) {
+            return THE_NON_VALUE;
+        }
+        sb->start += consumed * 8;
+    }
+    
+    return make_small(value);
+}
+
 static byte
 get_bit(byte b, size_t offs) 
 {

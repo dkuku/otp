@@ -1020,6 +1020,18 @@ bs_skip_utf32 Fail=f Ms=xy Live=u Flags=u =>
     i_bs_validate_unicode_retract Fail x Ms
 
 i_bs_validate_unicode_retract j s S
+
+#
+# Ascii integer support (parse ASCII digits to integer)
+#
+bs_get_ascii_integer Fail=f Ms=xy Live=u Sz=sq u u Dst=d =>
+    i_bs_get_ascii_integer Ms Sz Live Fail Dst
+
+bs_skip_ascii_integer Fail=f Ms=xy Live=u Sz=sq u u =>
+    i_bs_get_ascii_integer Ms Sz Live Fail x
+
+i_bs_get_ascii_integer S sq t f d
+
 %hot
 
 # ================================================================

@@ -1001,6 +1001,82 @@ i_bs_get_utf16.execute(Fail, Flags, Dst) {
     $Dst = result;
 }
 
+// ==========================================================================
+// ASCII integer matching - parse ASCII digit bytes directly to integer
+// ==========================================================================
+
+i_bs_get_ascii_integer := i_bs_get_ascii_integer.fetch.execute;
+
+i_bs_get_ascii_integer.head() {
+    Eterm context;
+    Eterm size_term;
+}
+
+i_bs_get_ascii_integer.fetch(Ctx, Sz) {
+    context = $Ctx;
+    size_term = $Sz;
+}
+
+i_bs_get_ascii_integer.execute(Live, Fail, Dst) {
+    ErlSubBits *sb = (ErlSubBits*)bitstring_val(context);
+    Uint remaining_bits = sb->end - sb->start;
+    Uint remaining_bytes = remaining_bits / 8;
+    Eterm result;
+    
+    /* Check for byte alignment */
+    if (BIT_OFFSET(sb->start) != 0) {
+        /* Non-aligned - call helper function */
+        result = erts_bs_get_ascii_integer(sb, size_term);
+    } else {
+        const byte *pos = erl_sub_bits_get_base(sb) + BYTE_OFFSET(sb->start);
+        Uint num_bytes;
+        Sint value = 0;
+        Uint i;
+        
+        if (is_small(size_term)) {
+            /* Fixed size mode */
+            num_bytes = unsigned_val(size_term);
+            if (remaining_bytes < num_bytes) {
+                $FAIL($Fail);
+            }
+            for (i = 0; i < num_bytes; i++) {
+                byte b = pos[i];
+                if (b < '0' || b > '9') {
+                    $FAIL($Fail);
+                }
+                value = value * 10 + (b - '0');
+            }
+        } else if (size_term == am_all) {
+            /* Greedy mode - consume until non-digit */
+            num_bytes = 0;
+            while (num_bytes < remaining_bytes) {
+                byte b = pos[num_bytes];
+                if (b < '0' || b > '9') {
+                    break;
+                }
+                value = value * 10 + (b - '0');
+                num_bytes++;
+            }
+            if (num_bytes == 0) {
+                /* Must consume at least one digit */
+                $FAIL($Fail);
+            }
+        } else {
+            /* Invalid size */
+            $FAIL($Fail);
+        }
+        
+        sb->start += num_bytes * 8;
+        result = make_small(value);
+    }
+    
+    if (is_non_value(result)) {
+        $FAIL($Fail);
+    }
+    $REFRESH_GEN_DEST();
+    $Dst = result;
+}
+
 i_bs_match_string(Ctx, Fail, Bits, Ptr) {
     ErlSubBits *sb = (ErlSubBits*)bitstring_val($Ctx);
     byte* bytes = (byte *) $Ptr;

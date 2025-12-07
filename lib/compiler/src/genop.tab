@@ -718,3 +718,12 @@ BEAM_FORMAT_NUMBER=0
 ##      and store the result in Reg.
 ##      On failure jump to Lbl.
 185: bif3/6
+
+## @spec bs_get_ascii_integer Fail Ctx Live Size Unit Flags Dst
+## @doc  Match Size*Unit bits (as bytes) of ASCII digits and convert to integer.
+##       If Size is 'all', greedily consume digits until non-digit.
+186: bs_get_ascii_integer/7
+
+## @spec bs_skip_ascii_integer Fail Ctx Live Size Unit Flags
+## @doc  Skip Size*Unit bits of ASCII digits. If Size is 'all', skip greedily.
+187: bs_skip_ascii_integer/6

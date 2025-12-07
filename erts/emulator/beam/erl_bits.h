@@ -245,6 +245,7 @@ void erts_bs_put_string(ErlBitsState *EBS, byte* iptr, Uint num_bytes);
 Uint32 erts_bs_get_unaligned_uint32(ErlSubBits* sb);
 Eterm erts_bs_get_utf8(ErlSubBits* sb);
 Eterm erts_bs_get_utf16(ErlSubBits* sb, Uint flags);
+Eterm erts_bs_get_ascii_integer(ErlSubBits* sb, Eterm size_term);
 Eterm erts_bs_append_checked(Process* p, Eterm* reg, Uint live, Uint size,
                              Uint extra_words, Uint unit);
 Eterm erts_bs_private_append_checked(ErlBitsState* EBS, Process* p,

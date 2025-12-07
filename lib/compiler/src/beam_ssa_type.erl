@@ -2447,6 +2447,14 @@ bs_match_stride(utf16, _, _) ->
     16;
 bs_match_stride(utf32, _, _) ->
     32;
+bs_match_stride(ascii_integer, [_Flags, Size, #b_literal{val=Unit}], Ts) ->
+    %% ascii_integer has variable stride based on size
+    case concrete_type(Size, Ts) of
+        #t_integer{elements={Sz, Sz}} when is_integer(Sz) ->
+            Sz * Unit;
+        _ ->
+            8  %% Minimum stride is 8 bits (1 byte)
+    end;
 bs_match_stride(_, _, _) ->
     1.
 
@@ -2492,6 +2500,9 @@ bs_match_type(utf16, _Args, _Ts) ->
     beam_types:make_integer(0, ?UNICODE_MAX);
 bs_match_type(utf32, _Args, _Ts) ->
     beam_types:make_integer(0, ?UNICODE_MAX);
+bs_match_type(ascii_integer, _Args, _Ts) ->
+    %% ASCII integer can be any non-negative integer
+    #t_integer{elements={0,'+inf'}};
 bs_match_type(string, _Args, _Ts) ->
     %% Cannot actually be extracted, but we'll return 'any' to signal that the
     %% associated `bs_match` may succeed.

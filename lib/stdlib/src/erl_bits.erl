@@ -87,6 +87,7 @@ type_to_record(binary) ->    #bittype{type   = binary};
 type_to_record(bytes) ->     #bittype{type   = binary, unit = 8};
 type_to_record(bitstring) -> #bittype{type   = binary, unit = 1};
 type_to_record(bits) ->      #bittype{type   = binary, unit = 1};
+type_to_record(ascii_integer) -> #bittype{type = ascii_integer};
 
 type_to_record({unit,undefined}) ->
     #bittype{unit=undefined};
@@ -147,6 +148,9 @@ apply_defaults(utf32=Type, default, Unit, Sign, Endian) ->
 apply_defaults(float, default, Unit, Sign, Endian) ->
     check_unit(Unit),
     apply_defaults(float, 64, 1, Sign, Endian);
+apply_defaults(ascii_integer, default, Unit, Sign, Endian) ->
+    %% No default size - greedy mode (consume digits until non-digit)
+    apply_defaults(ascii_integer, all, Unit, Sign, Endian);
 
 apply_defaults(binary, Size, undefined, Sign, Endian) -> %default unit
     apply_defaults(binary, Size, 8, Sign, Endian);
@@ -154,6 +158,8 @@ apply_defaults(integer, Size, undefined, Sign, Endian) ->
     apply_defaults(integer, Size, 1, Sign, Endian);
 apply_defaults(float, Size, undefined, Sign, Endian) ->
     apply_defaults(float, Size, 1, Sign, Endian);
+apply_defaults(ascii_integer, Size, undefined, Sign, Endian) ->
+    apply_defaults(ascii_integer, Size, 8, Sign, Endian);
 
 apply_defaults(Type, Size, Unit, undefined, Endian) -> %default sign
     apply_defaults(Type, Size, Unit, unsigned, Endian);

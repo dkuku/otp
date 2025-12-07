@@ -931,6 +931,9 @@ vi({test,bs_skip_utf16,{f,Fail},[Ctx,Live,_]}, Vst) ->
     validate_bs_skip(Fail, Ctx, 16, Live, Vst);
 vi({test,bs_skip_utf32,{f,Fail},[Ctx,Live,_]}, Vst) ->
     validate_bs_skip(Fail, Ctx, 32, Live, Vst);
+vi({test,bs_skip_ascii_integer,{f,Fail},[Ctx,Size,Unit,_]}, Vst) ->
+    Stride = bsm_stride(Size, Unit),
+    validate_bs_skip(Fail, Ctx, Stride, 0, Vst);
 vi({test,bs_get_binary2=Op,{f,Fail},Live,[Ctx,{atom,all},Unit,_],Dst}, Vst) ->
     Type = #t_bitstring{size_unit=Unit},
     validate_bs_get_all(Op, Fail, Ctx, Live, Unit, Type, Dst, Vst);
@@ -964,6 +967,9 @@ vi({test,bs_get_utf16=Op,{f,Fail},Live,[Ctx,_],Dst}, Vst) ->
 vi({test,bs_get_utf32=Op,{f,Fail},Live,[Ctx,_],Dst}, Vst) ->
     Type = beam_types:make_integer(0, ?UNICODE_MAX),
     validate_bs_get(Op, Fail, Ctx, Live, 32, Type, Dst, Vst);
+vi({test,bs_get_ascii_integer=Op,{f,Fail},Live,[Ctx,Size,Unit,_],Dst}, Vst) ->
+    Stride = bsm_stride(Size, Unit),
+    validate_bs_get(Op, Fail, Ctx, Live, Stride, #t_integer{}, Dst, Vst);
 vi({test,is_lt,{f,Fail},Args0}, Vst) ->
     Args = [unpack_typed_arg(Arg, Vst) || Arg <- Args0],
     validate_src(Args, Vst),

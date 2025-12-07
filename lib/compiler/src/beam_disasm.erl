@@ -1174,6 +1174,16 @@ resolve_inst({bs_put_utf32=I,[Lbl,{u,U},Arg3]},_,_,_) ->
     {I,Lbl,decode_field_flags(U),A3};
 
 %%
+%% OTP 29 - ascii_integer support.
+%%
+resolve_inst({bs_get_ascii_integer=I,[Lbl,Arg2,Arg3,Arg4,{u,U},{u,F},Arg7]},_,_,_) ->
+    [A2,A3,A4,A7] = resolve_args([Arg2,Arg3,Arg4,Arg7]),
+    {test,I,Lbl,A3,[A2,A4,U,decode_field_flags(F),A7]};
+resolve_inst({bs_skip_ascii_integer=I,[Lbl,Arg2,Arg3,Arg4,{u,U},{u,F}]},_,_,_) ->
+    [A2,A3,A4] = resolve_args([Arg2,Arg3,Arg4]),
+    {test,I,Lbl,[A2,A3,A4,U,decode_field_flags(F)]};
+
+%%
 %% R13B03.
 %%
 resolve_inst({on_load,[]},_,_,_) ->

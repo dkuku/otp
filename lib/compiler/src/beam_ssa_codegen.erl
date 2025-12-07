@@ -2259,11 +2259,12 @@ cg_bs_get(Fail, #cg_set{dst=Dst0,args=Args,anno=Anno}=Set, St) ->
              binary  -> bs_get_binary2;
              utf8    -> bs_get_utf8;
              utf16   -> bs_get_utf16;
-             utf32   -> bs_get_utf32
+             utf32   -> bs_get_utf32;
+             ascii_integer -> bs_get_ascii_integer
          end,
     Ss = case Ss0 of
              [Ctx,{literal,Flags},Size,{integer,Unit}] ->
-                 %% Plain integer/float/binary.
+                 %% Plain integer/float/binary/ascii_integer.
                  [Ctx,Size,Unit,field_flags(Flags, Set)];
              [Ctx,{literal,Flags}] ->
                  %% Utf8/16/32.
@@ -2277,12 +2278,13 @@ cg_bs_skip(Fail, [{atom,Type}|Ss0], Set) ->
              utf8 -> bs_skip_utf8;
              utf16 -> bs_skip_utf16;
              utf32 -> bs_skip_utf32;
+             ascii_integer -> bs_skip_ascii_integer;
              _ -> bs_skip_bits2
          end,
     Live = get_live(Set),
     Ss = case Ss0 of
              [Ctx,{literal,Flags},Size,{integer,Unit}] ->
-                 %% Plain integer/float/binary.
+                 %% Plain integer/float/binary/ascii_integer.
                  [Ctx,Size,Unit,field_flags(Flags, Set)];
              [Ctx,{literal,Flags}] ->
                  %% Utf8/16/32.

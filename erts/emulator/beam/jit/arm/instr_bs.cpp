@@ -933,6 +933,35 @@ void BeamModuleAssembler::emit_i_bs_skip_utf16(const ArgRegister &Ctx,
     emit_bs_get_utf16(Ctx, Fail, Flags);
 }
 
+/*
+ * ASCII integer matching - parse ASCII digit bytes to integer
+ */
+void BeamModuleAssembler::emit_i_bs_get_ascii_integer(const ArgRegister &Ctx,
+                                                       const ArgSource &Size,
+                                                       const ArgWord &Live,
+                                                       const ArgLabel &Fail,
+                                                       const ArgRegister &Dst) {
+    auto ctx_reg = load_source(Ctx, ARG1);
+    
+    /* Size needs to be passed as an Erlang term (small integer) */
+    if (Size.isSmall()) {
+        mov_imm(ARG2, Size.as<ArgSmall>().get());
+    } else {
+        mov_arg(ARG2, Size);
+    }
+
+    emit_enter_runtime();
+
+    a.sub(ARG1, ctx_reg.reg, imm(TAG_PRIMARY_BOXED));
+    runtime_call<Eterm (*)(ErlSubBits *, Eterm), erts_bs_get_ascii_integer>();
+
+    emit_leave_runtime();
+
+    emit_branch_if_not_value(ARG1, resolve_beam_label(Fail));
+
+    mov_arg(Dst, ARG1);
+}
+
 void BeamModuleAssembler::emit_validate_unicode(Label next,
                                                 Label fail,
                                                 a64::Gp value) {
