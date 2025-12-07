@@ -576,14 +576,8 @@ rfc3339_to_system_time(List, Options) when is_list(List) ->
 
 %% _T is the character separating the date and the time:
 rfc3339_to_system_time_bin(
-    <<Year0:4/binary, $-, Month0:2/binary, $-, Day0:2/binary, _T,
-      Hour0:2/binary, $:, Min0:2/binary, $:, Sec0:2/binary, TimeStr/binary>> = DateTimeBin, Options) ->
-    Hour = binary_to_integer(Hour0),
-    Min = binary_to_integer(Min0),
-    Sec = binary_to_integer(Sec0),
-    Year = binary_to_integer(Year0),
-    Month = binary_to_integer(Month0),
-    Day = binary_to_integer(Day0),
+    <<Year:4/ascii_integer, $-, Month:2/ascii_integer, $-, Day:2/ascii_integer, _T,
+      Hour:2/ascii_integer, $:, Min:2/ascii_integer, $:, Sec:2/ascii_integer, TimeStr/binary>> = DateTimeBin, Options) ->
     rfc3339_to_system_time_1(DateTimeBin, Options, Year, Month, Day, Hour, Min, Sec, binary_to_list(TimeStr)).
 
 %% _T is the character separating the date and the time:
