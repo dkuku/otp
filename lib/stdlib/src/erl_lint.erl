@@ -2183,7 +2183,7 @@ pattern_map(Ps, Vt0, Old, St0) ->
 pattern_bin(Es, Vt, Old, St0) ->
     {_,Esvt,Esnew,St1} = foldl(fun (E, Acc) ->
                                        pattern_element(E, Vt, Old, Acc)
-                               end, {{0,0},[],[],St0}, Es),
+                               end, {{0,integer,0},[],[],St0}, Es),
     {Esvt,Esnew,St1}.
 
 pattern_element({bin_element,Anno,{string,_,_},Size,Ts}=Be, Vt,
@@ -2199,7 +2199,7 @@ pattern_element(Be, Vt, Old, Acc) ->
     pattern_element_1(Be, Vt, Old, Acc).
 
 pattern_element_1({bin_element,Anno,E,Sz0,Ts}, Vt, Old,
-                  {{PrevSize,PrevAnno},Esvt,Esnew,St0}) ->
+                  {{PrevSize,PrevType,PrevAnno},Esvt,Esnew,St0}) ->
     {Pevt,Penew,St1} = pat_bit_expr(E, Old, Esnew, St0),
     {Sz1,Szvt,Sznew,St2} = pat_bit_size(Sz0, Vt, Esnew, St1),
     {Sz2,Bt,St3} = bit_type(Anno, Sz1, Ts, St2),
@@ -2208,11 +2208,13 @@ pattern_element_1({bin_element,Anno,E,Sz0,Ts}, Vt, Old,
 	      {{string,_,S},all} -> 8*length(S);
 	      {_,_} -> Sz3
 	  end,
-    St5 = case PrevSize of
-              all -> add_error(PrevAnno, unsized_binary_not_at_end, St4);
+    %% Only binary type with 'all' size must be at the end.
+    %% ascii_integer with 'all' is greedy matching which can be anywhere.
+    St5 = case {PrevSize, PrevType} of
+              {all, binary} -> add_error(PrevAnno, unsized_binary_not_at_end, St4);
               _ -> St4
           end,
-    {{Sz4,Anno},vtmerge(Szvt,vtmerge(Pevt, Esvt)),
+    {{Sz4,Bt#bittype.type,Anno},vtmerge(Szvt,vtmerge(Pevt, Esvt)),
      vtmerge(Sznew,vtmerge(Esnew, Penew)), St5}.
 
 good_string_size_type(default, default) ->
@@ -2338,6 +2340,7 @@ bit_size_check(_Anno, undefined, #bittype{type=Type}, St) ->
 bit_size_check(Anno, all, #bittype{type=Type}, St) ->
     case Type of
         binary -> {all,St};
+        ascii_integer -> {all,St};  %% Greedy mode - consume all digits
         _ -> {unknown,add_error(Anno, illegal_bitsize, St)}
     end;
 bit_size_check(Anno, Size, #bittype{type=Type,unit=Unit}, St)

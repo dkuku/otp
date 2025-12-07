@@ -764,6 +764,9 @@ erts_prepare_bs_construct_fail_info(Process* c_p, const BeamInstr* p, Eterm reas
     case BSC_UTF32:
         op = am_utf32;
         break;
+    case BSC_ASCII_INTEGER:
+        op = am_ascii_integer;
+        break;
     default:
         op = am_none;
         break;

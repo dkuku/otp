@@ -1210,6 +1210,7 @@ bin_pat_warn(#c_bitstr{type=#c_literal{val=Type},
 	{utf8,undefined} -> ok;
 	{utf16,undefined} -> ok;
 	{utf32,undefined} -> ok;
+	{ascii_integer,all} -> ok;  %% greedy matching
 	{_,_} ->
             case member(size_was_all, SizeAnno) of
                 true ->

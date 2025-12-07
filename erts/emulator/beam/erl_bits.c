@@ -1267,6 +1267,85 @@ erts_bs_put_utf16(ErlBitsState *EBS, Eterm arg, Uint flags)
     return 1;
 }
 
+/*
+ * Convert an integer to ASCII digit bytes.
+ * 
+ * If num_digits > 0: Fixed width with leading zero padding.
+ *   e.g., <<7:4/ascii_integer>> produces <<"0007">>
+ *   Fails if value doesn't fit in num_digits.
+ * 
+ * If num_digits == 0: Use minimum digits needed (no padding).
+ *   e.g., <<7/ascii_integer>> produces <<"7">>
+ *   The caller must have pre-calculated the size.
+ * 
+ * Uses similar approach to Sint_to_buf() from utils.c.
+ */
+int
+erts_bs_put_ascii_integer(ErlBitsState *EBS, Eterm arg, Uint num_digits)
+{
+    Uint bin_offset = EBS->erts_bin_offset;
+    Uint bit_offset;
+    byte tmp_buf[24];  /* Enough for max 64-bit decimal: 20 digits */
+    byte* dst;
+    Uint val;
+    Uint i;
+    Uint actual_digits;
+
+    if (is_not_small(arg)) {
+        return 0;
+    }
+    
+    val = unsigned_val(arg);
+    
+    if (num_digits == 0) {
+        /* 
+         * No size specified - use minimum digits needed.
+         * Calculate how many digits we need.
+         */
+        Uint tmp_val = val;
+        actual_digits = (val == 0) ? 1 : 0;
+        while (tmp_val > 0) {
+            actual_digits++;
+            tmp_val /= 10;
+        }
+        num_digits = actual_digits;
+    }
+    
+    /* Validate num_digits */
+    if (num_digits > sizeof(tmp_buf)) {
+        return 0;
+    }
+
+    if ((bit_offset = BIT_OFFSET(bin_offset)) == 0) {
+        /* We can write directly into the destination binary. */
+        dst = EBS->erts_current_bin + BYTE_OFFSET(bin_offset);
+    } else {
+        /* Unaligned destination binary. Must use a temporary buffer. */
+        dst = tmp_buf;
+    }
+    
+    /* 
+     * Convert integer to ASCII digits, right to left.
+     * This fills with leading zeros automatically when num_digits > actual digits.
+     */
+    for (i = num_digits; i > 0; i--) {
+        dst[i - 1] = '0' + (val % 10);
+        val /= 10;
+    }
+    
+    /* If val != 0, the number didn't fit in num_digits */
+    if (val != 0) {
+        return 0;
+    }
+
+    if (bit_offset != 0) {
+        erts_copy_bits_fwd(tmp_buf, 0, EBS->erts_current_bin, bin_offset, num_digits * 8);
+    }
+
+    EBS->erts_bin_offset += num_digits * 8;
+    return 1;
+}
+
 int
 erts_bs_put_binary(ErlBitsState *EBS, Process *c_p, Eterm arg, Uint num_bits)
 {

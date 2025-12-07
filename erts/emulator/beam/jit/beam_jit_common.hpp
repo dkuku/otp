@@ -502,7 +502,8 @@ typedef enum : Uint {
     BSC_OP_UTF8 = 3,
     BSC_OP_UTF16 = 4,
     BSC_OP_UTF32 = 5,
-    BSC_OP_LAST = 5
+    BSC_OP_ASCII_INTEGER = 6,
+    BSC_OP_LAST = 6
 } JitBSCOp;
 static const Uint BSC_OP_MASK = 0x07;
 static const Uint BSC_OP_OFFSET = 7;

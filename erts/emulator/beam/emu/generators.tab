@@ -1010,6 +1010,18 @@ gen.create_bin(Fail, Alloc, Live, Unit, Dst, N, Segments) {
             Size.type = TAG_u;
             Size.val = 32;
             break;
+        case am_ascii_integer:
+            /* Size is the number of digits, unit is 8 (bits per byte). */
+            /* If size is undefined, the runtime will calculate it. */
+            type = BSC_ASCII_INTEGER;
+            if (Size.type == TAG_a && Size.val == am_undefined) {
+                /* Dynamic size - store 0 to signal runtime calculation */
+                Size.type = TAG_u;
+                Size.val = 0;
+                unit = 0;
+            }
+            /* Otherwise keep unit as 8 so effectiveSize = Size * 8 (bits) */
+            break;
         default:
             abort();
         }

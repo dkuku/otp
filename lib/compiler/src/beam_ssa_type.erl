@@ -1541,6 +1541,10 @@ will_succeed_1(#b_set{op=bs_match,
             %% `all` is a legal size for binary segments at the end of
             %% a binary pattern.
             'maybe';
+        Type =:= ascii_integer, Size =:= all ->
+            %% `all` size means greedy mode for ascii_integer -
+            %% consume all consecutive digits until non-digit.
+            'maybe';
         true ->
             %% Invalid size. Matching will fail.
             no

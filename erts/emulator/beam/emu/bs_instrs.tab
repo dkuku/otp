@@ -530,6 +530,31 @@ i_bs_create_bin(Fail, Alloc, Live, Dst, N) {
             }
             num_bits += 4 * 8;
             break;
+        case BSC_ASCII_INTEGER:
+            {
+                Uint num_digits;
+                $BS_LOAD_FIXED_SIZE(p, num_digits);
+                $BS_LOAD_SRC(p, Src);
+                if (num_digits == 0) {
+                    /*
+                     * Calculate the number of digits needed to represent
+                     * the source value. If invalid, return 20 (max for 64-bit).
+                     * Full error checking is done in construction phase.
+                     */
+                    if (is_small(Src) && Src >= make_small(0)) {
+                        Uint val = unsigned_val(Src);
+                        num_digits = (val == 0) ? 1 : 0;
+                        while (val > 0) {
+                            num_digits++;
+                            val /= 10;
+                        }
+                    } else {
+                        num_digits = 20; /* Will fail in construction */
+                    }
+                }
+                num_bits += num_digits * 8;
+            }
+            break;
         default:
             ASSERT(0);
             break;
@@ -722,6 +747,16 @@ i_bs_create_bin(Fail, Alloc, Live, Dst, N) {
             $BS_LOAD_SRC(p, Src);
             if (!erts_bs_put_utf16(EBS, Src, flags)) {
                 $BS_FAIL_INFO($Fail, BADARG, am_type, Src);
+            }
+            break;
+        case BSC_ASCII_INTEGER:
+            {
+                Uint num_digits;
+                $BS_LOAD_FIXED_SIZE(p, num_digits);
+                $BS_LOAD_SRC(p, Src);
+                if (!erts_bs_put_ascii_integer(EBS, Src, num_digits)) {
+                    $BS_FAIL_INFO($Fail, BADARG, am_type, Src);
+                }
             }
             break;
         default:

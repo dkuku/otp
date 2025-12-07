@@ -72,6 +72,9 @@ std::vector<BscSegment> beam_jit_bsc_init(const Span<ArgVal> &args) {
         case am_utf32:
             bsc_op = BSC_OP_UTF32;
             break;
+        case am_ascii_integer:
+            bsc_op = BSC_OP_ASCII_INTEGER;
+            break;
         default:
             bsc_op = BSC_OP_BITSTRING;
             break;

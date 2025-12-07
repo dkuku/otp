@@ -1460,7 +1460,8 @@ update_create_bin_type(float) -> #t_number{};
 update_create_bin_type(integer) -> #t_integer{};
 update_create_bin_type(utf8) -> #t_integer{};
 update_create_bin_type(utf16) -> #t_integer{};
-update_create_bin_type(utf32) -> #t_integer{}.
+update_create_bin_type(utf32) -> #t_integer{};
+update_create_bin_type(ascii_integer) -> #t_integer{elements={0,'+inf'}}.
 
 assert_bs_unit({atom,Type}, 0) ->
     case Type of

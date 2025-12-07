@@ -149,7 +149,9 @@ apply_defaults(float, default, Unit, Sign, Endian) ->
     check_unit(Unit),
     apply_defaults(float, 64, 1, Sign, Endian);
 apply_defaults(ascii_integer, default, Unit, Sign, Endian) ->
-    %% No default size - greedy mode (consume digits until non-digit)
+    %% No default size - use 'all' for greedy mode:
+    %% - For matching: consume all consecutive digits until non-digit
+    %% - For construction: use as many digits as needed for the value
     apply_defaults(ascii_integer, all, Unit, Sign, Endian);
 
 apply_defaults(binary, Size, undefined, Sign, Endian) -> %default unit

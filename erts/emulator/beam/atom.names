@@ -107,6 +107,7 @@ atom args
 atom arg0
 atom arity
 atom asn1
+atom ascii_integer
 atom async
 atom async_dist
 atom asynchronous

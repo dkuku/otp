@@ -942,6 +942,9 @@ void beam_jit_bs_construct_fail_info(Process *c_p,
     case BSC_OP_UTF32:
         Op = am_utf32;
         break;
+    case BSC_OP_ASCII_INTEGER:
+        Op = am_ascii_integer;
+        break;
     }
 
     switch (value_location) {

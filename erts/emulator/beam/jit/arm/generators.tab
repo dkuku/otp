@@ -491,6 +491,11 @@ gen.create_bin(Fail, Alloc, Live, Unit, Dst, N, Segments) {
         op->a[i+fixed_args+3] = Flags;
 
         /*
+         * Handle ascii_integer with 'all' size - keep as atom for
+         * dynamic size calculation at runtime.
+         */
+
+        /*
          * Replace short string segments with integer segments.
          * Integer segments can be combined with adjacent integer
          * segments for better performance.

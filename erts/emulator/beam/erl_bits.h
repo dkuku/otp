@@ -246,6 +246,7 @@ Uint32 erts_bs_get_unaligned_uint32(ErlSubBits* sb);
 Eterm erts_bs_get_utf8(ErlSubBits* sb);
 Eterm erts_bs_get_utf16(ErlSubBits* sb, Uint flags);
 Eterm erts_bs_get_ascii_integer(ErlSubBits* sb, Eterm size_term);
+int erts_bs_put_ascii_integer(ErlBitsState *EBS, Eterm arg, Uint num_digits);
 Eterm erts_bs_append_checked(Process* p, Eterm* reg, Uint live, Uint size,
                              Uint extra_words, Uint unit);
 Eterm erts_bs_private_append_checked(ErlBitsState* EBS, Process* p,
@@ -482,6 +483,7 @@ erts_free_aligned_binary_bytes(const byte* buf);
 #define BSC_UTF8               10
 #define BSC_UTF16              11
 #define BSC_UTF32              12
+#define BSC_ASCII_INTEGER      13
 
 #define BSC_NUM_ARGS            5
 

@@ -1437,6 +1437,7 @@ bitstr({bin_element,{sl,Seg,Line},E0,Size0,[Type,{unit,Unit}|Flags]}, St0) ->
 	{utf8,#c_literal{val=I}} when is_integer(I) -> ok;
 	{utf16,#c_literal{val=I}} when is_integer(I) -> ok;
 	{utf32,#c_literal{val=I}} when is_integer(I) -> ok;
+	{ascii_integer,#c_literal{val=I}} when is_integer(I), I >= 0 -> ok;
 	{float,#c_literal{val=V}} when is_number(V) -> ok;
 	{binary,#c_literal{val=V}} when is_bitstring(V) -> ok;
 	{_,_} ->
