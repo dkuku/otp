@@ -1802,10 +1802,10 @@ do_merge_pax(Header, [{?PAX_GNAME, Gname}|Rest]) ->
 do_merge_pax(Header, [{?PAX_UNAME, Uname}|Rest]) ->
     do_merge_pax(Header#tar_header{uname=unicode:characters_to_list(Uname)}, Rest);
 do_merge_pax(Header, [{?PAX_UID, Uid}|Rest]) ->
-    <<Uid2/ascii_integer>> = Uid,
+    Uid2 = binary_to_integer(Uid),
     do_merge_pax(Header#tar_header{uid=Uid2}, Rest);
 do_merge_pax(Header, [{?PAX_GID, Gid}|Rest]) ->
-    <<Gid2/ascii_integer>> = Gid,
+    Gid2 = binary_to_integer(Gid),
     do_merge_pax(Header#tar_header{gid=Gid2}, Rest);
 do_merge_pax(Header, [{?PAX_ATIME, Atime}|Rest]) ->
     Atime2 = parse_pax_time(Atime),
@@ -1817,7 +1817,7 @@ do_merge_pax(Header, [{?PAX_CTIME, Ctime}|Rest]) ->
     Ctime2 = parse_pax_time(Ctime),
     do_merge_pax(Header#tar_header{ctime=Ctime2}, Rest);
 do_merge_pax(Header, [{?PAX_SIZE, Size}|Rest]) ->
-    <<Size2/ascii_integer>> = Size,
+    Size2 = binary_to_integer(Size),
     do_merge_pax(Header#tar_header{size=Size2}, Rest);
 do_merge_pax(Header, [{<<?PAX_XATTR_STR, _Key/binary>>, _Value}|Rest]) ->
     do_merge_pax(Header, Rest);
@@ -1829,26 +1829,24 @@ do_merge_pax(Header, [_Ignore|Rest]) ->
 parse_pax_time(Bin) when is_binary(Bin) ->
     TotalNano = case binary:split(Bin, [<<$.>>]) of
                     [SecondsStr, NanoStr0] ->
-                        <<Seconds/ascii_integer>> = SecondsStr,
+                        Seconds = binary_to_integer(SecondsStr),
                         if byte_size(NanoStr0) < ?MAX_NANO_INT_SIZE ->
                                 %% right pad
                                 PaddingN = ?MAX_NANO_INT_SIZE-byte_size(NanoStr0),
                                 Padding = binary:copy(<<$0>>, PaddingN),
                                 NanoStr1 = <<NanoStr0/binary,Padding/binary>>,
-                                <<Nano/ascii_integer>> = NanoStr1,
+                                Nano = binary_to_integer(NanoStr1),
                                 (Seconds*?BILLION)+Nano;
                            byte_size(NanoStr0) > ?MAX_NANO_INT_SIZE ->
                                 %% right truncate
                                 NanoStr1 = binary_part(NanoStr0, 0, ?MAX_NANO_INT_SIZE),
-                                <<Nano/ascii_integer>> = NanoStr1,
+                                Nano = binary_to_integer(NanoStr1),
                                 (Seconds*?BILLION)+Nano;
                            true ->
-                                <<Nano/ascii_integer>> = NanoStr0,
-                                (Seconds*?BILLION)+Nano
+                                (Seconds*?BILLION)+binary_to_integer(NanoStr0)
                         end;
                     [SecondsStr] ->
-                        <<Seconds/ascii_integer>> = SecondsStr,
-                        Seconds*?BILLION
+                        binary_to_integer(SecondsStr)*?BILLION
                 end,
     %% truncate to microseconds
     Micro = TotalNano div 1000,
